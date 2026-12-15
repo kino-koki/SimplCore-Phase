@@ -1,0 +1,55 @@
+name: verify
+
+# 把 README 里的四套验证链 + 小语料配对训练变成每次 push/PR 自动跑的闸门。
+# 只用 CPU：torch 走官方 CPU wheel index，不依赖任何 GPU / CUDA 运行时。
+#
+# 启用方式（需要带 workflow scope 的凭据）：
+#   mkdir -p .github/workflows && cp ci/verify.yml .github/workflows/verify.yml
+#   git add .github/workflows/verify.yml && git commit -m "ci: enable verify workflow" && git push
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: verify-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+
+      - name: Install (CPU-only torch)
+        run: |
+          python -m pip install --upgrade pip
+          pip install torch --index-url https://download.pytorch.org/whl/cpu
+          pip install "numpy<2" pytest pyyaml
+          pip install -e . --no-deps
+
+      - name: Static guards (13/13)
+        run: python scripts/verify_phase_landing.py
+
+      - name: Architecture self-check (8/8)
+        run: python scripts/validate_imports.py
+
+      - name: Phase-trunk guard tests (19 passed)
+        run: python -m pytest simplcore/core/tests/test_sgc_phase.py -q
+
+      - name: Real-trunk runtime + cheapness (10/10)
+        run: python scripts/verify_phase_runtime.py
+
+      - name: Small-corpus paired training
+        run: python scripts/train_small_corpus.py --steps 60 --arms sgc,off,out_proj
+
+      - name: Show versions
+        if: always()
+        run: python -c "import torch,numpy,sys; print('python',sys.version.split()[0],'torch',torch.__version__,'numpy',numpy.__version__)"

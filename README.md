@@ -2,7 +2,7 @@
 
 **SGC 主干里的相位谱内容寻址**：把「每 token 读多少字节」当作成本口径，在主干内部用 M 个阻尼振荡基的频率维做内容地址谱，用核带宽 α 抑制近邻干扰。不挂旁路、不用冷存、不建页表、不做全库打分。
 
-从 [kino-koki/SimplCore](https://github.com/kino-koki/SimplCore) 的 `exp/phase-trunk` 分支（commit `8885ee9`）独立出来的干净仓库：保留完整 `simplcore` 产品树、全部 `configs`、验证链脚本与关键文档，去掉上层仓库的历史产物（`atlas/` `research/` `repro/` `artifacts/` `paper/` 等约 2400 个文件）。462 个文件 / 5 MB，可独立 `pip install -e .`、独立跑自检与训练。
+从 [kino-koki/SimplCore](https://github.com/kino-koki/SimplCore) 的 `exp/phase-trunk` 分支（commit `8885ee9`）独立出来的干净仓库：保留完整 `simplcore` 产品树、全部 `configs`、验证链脚本与关键文档，去掉上层仓库的历史产物（`atlas/` `research/` `repro/` `artifacts/` `paper/` 等约 2400 个文件）。463 个文件 / 5 MB，可独立 `pip install -e .`、独立跑自检与训练。上游该分支在清理时已删除，但 commit 对象仍可按 sha 访问，其 12 个差异文件已全部落在本仓库 `main`（逐路径核对 12/12）。
 
 ## 一句话结论
 
@@ -68,6 +68,30 @@ python -m simplcore.core.train --config configs/ci/tiny_phase.yaml \
 | 修复前默认（内容通路全开） | 3.3978 | 57.0 |
 
 `verify_phase_runtime.py` 的 R7 用真实 `PhaseSpectrumMemory` 算子、`chunk_forward` 流式累计、学出来的内容门控，在 P=2048 / n_near=1024 / L=8192 的近邻干扰协议下得到 0.938 vs dense 0.000。
+
+## CI 配置（待启用）
+
+`ci/verify.yml` 是写好的完整 workflow：push / PR / 手动触发时跑完整个验证链——CPU-only torch → 静态守卫 13/13 → 架构自检 8/8 → 守护测试 19 passed → 真实主干运行时 10/10 → 小语料配对训练（60 步三臂）。不需要 GPU、外部权重或数据集。
+
+当前凭据没有 `workflow` scope，GitHub 拒绝以 token 创建 `.github/workflows/*.yml`，所以文件放在 `ci/` 下、**尚未自动运行**。用带该 scope 的账号执行一次即可启用：
+
+```bash
+mkdir -p .github/workflows && cp ci/verify.yml .github/workflows/verify.yml
+git add .github/workflows/verify.yml && git commit -m "ci: enable verify workflow" && git push
+```
+
+本地命令行手动复验不受影响，下面四套入口都是可跑的。
+
+## 归档与上游仓库状态
+
+| 位置 | 内容 |
+|---|---|
+| 本仓库 `main` | 相位谱主干的落地形态、四套验证、小语料训练报告 |
+| 本仓库 `archive/bandwidth-index` | 上游 `exp/bandwidth-index`（`f58b680`）的 26 个实验文件 + `ARCHIVE.md`；归档分支，不参与主线验证 |
+| 上游 `main`（`87e6b5a`） | 原仓库主线，本次清理**一个字节未改**；根目录资产由 `MANIFEST.json` / `atlas/RESTORE_HASH_COMPARE.tsv` 挂住，删任何一项都会破坏清单自洽 |
+| 上游 4 个 `archive-20261215-*` tag | 旧分支 `a2-qwen3-06b`、`copilot/save-all-worktree-20261112`、`exp/sgc-purity-parity`、`merged-with-delta` 的轻量归档引用；它们各自承载 `.archive/`、atlas PDF 等 main 没有的历史资产 |
+
+上游清理后为 **1 分支 + 4 tag**，0 PR / 0 issue / 0 release。旧分支内容零丢失，需要恢复分支时：`git push origin refs/tags/archive-20261215-<name>:refs/heads/<name>`。
 
 ## 文档
 
