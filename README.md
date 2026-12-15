@@ -10,27 +10,6 @@
 - **按内容取址维度**：近邻干扰协议上真实 torch 主干地址命中 **0.938**，dense softmax 取值 **0.000**。
 - **语言建模质量维度**：小语料上可关闭内容通路（`content_mode=off`），与纯 SGC 前向**逐位相等**、val_loss 差 +0.0022、耗时持平。**更进一步的 LM 质量档**（`configs/ci/tiny_phase_lm.yaml`）：SGC 原生 `num_bases` 16→64 把 val_loss 从 2.6235 拉到 **2.5526（−0.0709 nats）**，靠零初始化可学通道门让相位谱挂载而不干扰起点，无需人工切档。见 `docs/LM_QUALITY_LEVER.md`。**不宣称质量超过 attention**。
 
-## 无 tokenize 真对比（byte256）
-
-`python scripts/pack_true_bytes.py` → `python scripts/no_tokenize_ab.py --steps 250` →
-`python scripts/fairness_units.py`；读数 `docs/NO_TOKENIZE_EVIDENCE.json`。
-
-**真 UTF-8 字节（id=byte+1，无 BPE / 无子词 / 无 OOV / 无语言相关规则）**，6 个 UD
-树库、同种子同 1M byte-token 预算、只换 mixer 的统一骨架、held-out test bits/byte：
-
-- SGC 主干 **3.2109** vs 最小因果注意力对照 **3.3820**（注意力臂参数还多 16%）
-- 完整架构的 SGC 原生杠杆（`num_bases=64` + `linear` + `analytic_l2` + `local_kernel=16`）
-  **3.0737 bpb**、跨语言 std **1.0345**：比 attention 低 9.1%、离散度低 14.6%、参数少 6.3%
-- 换 seed 复核方向不变；所有臂因果硬判定 PASS
-
-公平性：byte256 是唯一 OOV=0 且 OOV 极差=0 的单元（学习式 char v4096 仍 2.2%）；
-但每字符 token 税 CV 0.394 由 UTF-8 决定，不是词表偏见，不能靠换 tokenizer 消除。
-
-**互补方向的裁决**：层级 patch 在严格因果下失败（此前的 0.1996 bpb 是编码周期伪影
-+ 未来泄漏两处错误），多尺度分组无增益；成立的是 SGC 原生杠杆，不是注意力层。
-详见 `docs/NO_TOKENIZE_AB.md`。边界：CI 夹具规模、对照是最小注意力实现、
-按语言 bpb 受 UTF-8 字节税影响。
-
 ## 恒定预算内容寻址（CBCA）
 
 新增 `simplcore/core/arch/phase_const.py`：**把容量与每 token 预算拆开**——K 个槽轮转
@@ -169,7 +148,6 @@ git add .github/workflows/verify.yml && git commit -m "ci: enable verify workflo
 - `docs/SMALL_CORPUS_TRAINING.md` — 小语料训练完整报告，**含负面结果与根因**
 - `docs/LM_QUALITY_LEVER.md` — LM 质量杠杆八轮扫描、误归因修正、推荐档读数与边界
 - `docs/CONSTANT_BUDGET.md` — 恒定预算内容寻址（CBCA）结构、13/13 严格证明与边界
-- `docs/NO_TOKENIZE_AB.md` — 无 tokenize 真对比、多语言公平性、互补方向裁决与两处伪影
 - `docs/SGC_CORE.md` — 原 SGC 公式与代码逐条对应
 - `docs/RETRIEVAL_BOUND.md` — 固定状态检索 SNR 界
 - `docs/MQAR_PROTOCOL.md` — 按内容取址协议与三条闸门
