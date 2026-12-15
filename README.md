@@ -10,6 +10,22 @@
 - **按内容取址维度**：近邻干扰协议上真实 torch 主干地址命中 **0.938**，dense softmax 取值 **0.000**。
 - **语言建模质量维度**：小语料上可关闭内容通路（`content_mode=off`），与纯 SGC 前向**逐位相等**、val_loss 差 +0.0022、耗时持平。**不宣称质量超过 attention**。
 
+## 「还便宜、还保留 SGC」的准确口径
+
+这两件事**只在 `content_mode=off` 档无条件同时成立**，其余档位要分开讲。
+
+**保留 SGC（结构证据，与档位无关）**：相对上游 `main`，`simplcore/` 下 403 个文件有 **399 个逐 blob 相同**；4 个改动分别是注册新 mixer（`registry.py`）、加配置字段与校验（`config.py`）、给 `SGCStreamState.num_bytes()/detach()` 补计 `delta_state`（`sgc.py`，对所有 mixer 生效的 bug 修复）、`uint32` 语料兼容（`dataset.py`）；新增 2 个文件（`sgc_phase.py`、守护测试）。**FFT 长程 / 深度局部卷积 / 瞬时项三条原有通路一行未动**。纯度三层守卫、严格因果（1.19e-07）、三形式对偶（5.19e-06）、26 项真实能力清单（见 `docs/PHASE_SPECTRUM.md`）全部在。
+
+**便宜（确定性口径，与档位无关）**：实测 `streaming_state_bytes` = **10624 B，L=64..4096 恒定**（其中相位谱 8192 B）；每 token 耗时比值 **1.21**（若线性增长应为 16）；d=1024 / 24 层 / P=256 档每 token 读低 attention **51 / 204 / 1631x**（L=32k/128k/1M），训练 FLOPs 低 **512 / 1820 / 12483x**；状态 63.2 MB 与 L 无关。
+
+**必须说清的三处张力**：
+
+1. **默认档不便宜于 CPU 墙钟**。`content_mode=out_proj`（默认）在 100 步配对里 val_loss 3.0905 vs 纯 SGC 2.8026，墙钟 **29.8 s vs 8.9 s（3.3x）**；`residual` 更差。开启相位谱通路时，「便宜」指的是**渐近性质与资源口径**（O(1) 状态、无全历史扫描、读字节数低数量级），不是 CPU 墙钟。相位谱的块循环是本实现的常数开销。
+2. **CPU 墙钟不能当判据**。同一 100 步配对重复 4 次，`off/sgc` 墙钟比依次 1.156 / 1.10 / 0.99 / 1.07，调度噪声足以让原 1.15x 阈值偶发假失败。已把 `train_small_corpus.py` 的「便宜」判据换成上面的确定性成本模型，墙钟只作参考读数。
+3. **两个招牌读数不在同一档位**。R7 的 0.938 vs dense 0.000 用 **P=2048**；而 P=2048 在 L=32k 的读优势只有 **7.8x**，P=4096 只有 3.9x。「按内容取址严格超越」与「读低 >10x 的便宜档」不完全重合，P 是容量旋钮，扩大它要付常数代价。
+
+所以准确说法是：**off 档无条件「便宜且逐位保留 SGC」；开启相位谱后，SGC 依然完整保留、渐近成本依然便宜，但 CPU 墙钟变贵且 LM 质量净负**。这不是「全超 attention」，是成本严格支配 + 按内容取址严格超越 + LM 不劣化（仅在 off 档）。
+
 ## 架构
 
 ```
@@ -54,7 +70,7 @@ python -m simplcore.core.train --config configs/ci/tiny_phase.yaml \
 | `test_sgc_phase.py` | 19 passed |
 | `verify_phase_runtime.py` | 10/10 |
 | `verify_phase_landing.py` | 13/13 |
-| `train_small_corpus.py` | 判定成功：零回归 Δval=+0.005、便宜 1.10x、等预算 +3.3% |
+| `train_small_corpus.py` | 判定成功：零回归 Δval=+0.005、等预算 +3.3%、便宜判据为确定性成本口径（读低 ≥51x、FLOPs 低 ≥512x、状态与 L 无关） |
 
 200 步配对（240 KB 字符莎士比亚，同 seed/lr/token 预算，CPU fp32）：
 
