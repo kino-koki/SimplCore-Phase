@@ -75,7 +75,7 @@ python -m simplcore.core.train --config configs/ci/tiny_phase.yaml \
 
 入口检查是本轮补的：`pyproject.toml` 里 `simplcore-corpus` 与 `simplcore-presets` 原先分别指向不存在的 `data:main` 与 `config:report_presets`，`pip install -e .` 能成功但一调用就崩。已改为 `data.cli:main` 与 `config:config_main`，20 个入口现全部可导入；同一修复已同步到上游 main（`d3886ea`，只改这 2 行）。
 
-**10 个步骤已在本地逐条模拟跑通**（含 60 步配对训练，判定成功）。
+workflow 共 10 步，其中 **7 个执行步骤已在本地逐条跑通**（静态、架构、20 入口、守护测试、运行时、60 步配对训练、版本打印；含配对训练判定成功）；另 3 步是 checkout / setup-python / 安装，由本机已配好的等价环境覆盖，未单独模拟。
 
 当前凭据的 `X-OAuth-Scopes` 只有 `repo`，**没有 `workflow`**，GitHub 拒绝以它创建 `.github/workflows/*.yml`（git push 被拒，contents API 同样 404）。所以文件放在 `ci/` 下、**尚未自动运行**。两种启用方式：
 
