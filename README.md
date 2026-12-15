@@ -75,14 +75,24 @@ python -m simplcore.core.train --config configs/ci/tiny_phase.yaml \
 
 入口检查是本轮补的：`pyproject.toml` 里 `simplcore-corpus` 与 `simplcore-presets` 原先分别指向不存在的 `data:main` 与 `config:report_presets`，`pip install -e .` 能成功但一调用就崩。已改为 `data.cli:main` 与 `config:config_main`，20 个入口现全部可导入；同一修复已同步到上游 main（`d3886ea`，只改这 2 行）。
 
-当前凭据没有 `workflow` scope，GitHub 拒绝以 token 创建 `.github/workflows/*.yml`，所以文件放在 `ci/` 下、**尚未自动运行**。用带该 scope 的账号执行一次即可启用：
+**10 个步骤已在本地逐条模拟跑通**（含 60 步配对训练，判定成功）。
+
+当前凭据的 `X-OAuth-Scopes` 只有 `repo`，**没有 `workflow`**，GitHub 拒绝以它创建 `.github/workflows/*.yml`（git push 被拒，contents API 同样 404）。所以文件放在 `ci/` 下、**尚未自动运行**。两种启用方式：
 
 ```bash
+# A. 用带 workflow scope 的凭据
 mkdir -p .github/workflows && cp ci/verify.yml .github/workflows/verify.yml
 git add .github/workflows/verify.yml && git commit -m "ci: enable verify workflow" && git push
+
+# B. 网页端（无需换 token）：Add file → Create new file
+#    文件名 .github/workflows/verify.yml，内容粘贴 ci/verify.yml，直接 commit 到 main
 ```
 
 本地命令行手动复验不受影响，下面四套入口都是可跑的。
+
+## 可复现基线 tag
+
+**`v0.1.0-phase`**（annotated tag，指向 `8ba06e4`）是首个可复现基线，tag message 里写明了该 commit 上的全部读数。想复现本 README 的数字，用 `git checkout v0.1.0-phase`，别用会因后续提交漂移的 `main`。
 
 ## 归档与上游仓库状态
 
