@@ -1,0 +1,35 @@
+# SimplCore 依赖
+# 当前活动路线: simplcore/core（非注意力 SimplCore 架构，唯一产品线）
+# 与 pyproject.toml 保持一致：核心依赖只有 torch + numpy，
+# 其余均为可选分组（data / export / search / safety / dev）。
+
+# ---- 核心（pyproject [project.dependencies]）----
+torch>=2.1
+numpy>=1.24
+
+# ---- 数据管线（pyproject extra `data`，可选）----
+tokenizers>=0.15
+pyarrow>=14
+huggingface_hub>=0.20
+
+# ---- 权重导出（pyproject extra `export`，可选）----
+safetensors>=0.4
+
+# ---- 联网检索（pyproject extra `search`，可选；缺失时包仍可导入）----
+requests>=2.28
+fake_useragent>=1.4
+
+# ---- 安全模块（safety/crypto.py AES-256-GCM；未安装时加密路径抛 ImportError）----
+cryptography>=41.0.0
+
+# ---- 开发（pyproject extra `dev`）----
+pytest>=7.4
+tqdm
+pyyaml
+
+# ---- 以下为历史路线遗留的可选项，主线 train.py **不使用** ----
+# deepspeed / accelerate / transformers：仅历史路线（已从本仓库移出）引用；
+# gradio / fastapi / uvicorn / tensorrt / onnx：部署演示用，按需自装。
+# deepspeed>=0.12.0
+# accelerate>=0.24.0
+# transformers>=4.36.0

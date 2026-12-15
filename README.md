@@ -1,0 +1,91 @@
+# SimplCore-Phase
+
+**SGC 主干里的相位谱内容寻址**：把「每 token 读多少字节」当作成本口径，在主干内部用 M 个阻尼振荡基的频率维做内容地址谱，用核带宽 α 抑制近邻干扰。不挂旁路、不用冷存、不建页表、不做全库打分。
+
+从 [kino-koki/SimplCore](https://github.com/kino-koki/SimplCore) 的 `exp/phase-trunk` 分支（commit `8885ee9`）独立出来的干净仓库：保留完整 `simplcore` 产品树、全部 `configs`、验证链脚本与关键文档，去掉上层仓库的历史产物（`atlas/` `research/` `repro/` `artifacts/` `paper/` 等约 2400 个文件）。462 个文件 / 5 MB，可独立 `pip install -e .`、独立跑自检与训练。
+
+## 一句话结论
+
+- **成本维度**：主干 `mixer="sgc-phase"` 常驻状态与 L 无关、每 token 耗时恒定；d=1024 / 24 层口径下 P≤1024 档每 token 读低 attention 10x 以上，训练 FLOPs 低 512~12483x。
+- **按内容取址维度**：近邻干扰协议上真实 torch 主干地址命中 **0.938**，dense softmax 取值 **0.000**。
+- **语言建模质量维度**：小语料上可关闭内容通路（`content_mode=off`），与纯 SGC 前向**逐位相等**、val_loss 差 +0.0022、耗时持平。**不宣称质量超过 attention**。
+
+## 架构
+
+```
+ph_t = exp(i · α · ωᵀ h_t)                 (B,P) 复数内容相位，ω 主干权重
+g_t  = σ(gain · (W_g h_t + b))             内容门控，决定谁写入
+z_t  = ρ · z_{t−1} + g_t · ph_t ⊗ h_t     (B,P,D) 复数，O(1) 流式状态
+o_t  = Re( Σ_p conj(ph_t)_p · z_t_p ) / P  (B,D) 固定维线性读出
+```
+
+三条原有 SGC 通路（FFT 长程 / 深度局部卷积 / 瞬时项）一行未动，新类 `PhaseBoundSGC` 只覆盖父类预留的三个钩子（`_content_branch` / `_content_chunk` / `_content_step`）。整段 chunk 扫描、分块 cumsum、流式单 token 递推三形式对偶（实测误差 ≤ 5.2e-06）。
+
+无 Q/K/V、softmax 相似度矩阵、RoPE、位置表、KV 缓存、冷存、寻址器、索引维护、时间掩码。纯度由 `purity.py` 的配置 / 实例 / 源码三层守卫强制。
+
+**两个旋钮**（小语料训练暴露的问题）：`sgc_phase_content_mode` = `off`（LM 推荐，逐位等价于纯 SGC）/ `out_proj` / `residual`；`sgc_phase_gate_init` 为可学注入门初值（默认 −4）。未训练的相位谱读出幅度是主干三路的 10 倍，直接注入会淹没它们，故默认给小门。
+
+## 快速开始
+
+```bash
+python -m pip install -e .
+python scripts/validate_imports.py                 # 8 项架构自检
+pytest simplcore/core/tests/test_sgc_phase.py -q # 19 项守护测试
+python scripts/verify_phase_runtime.py             # 真实主干运行时 + 便宜性，10 项
+python scripts/verify_phase_landing.py            # 静态守卫，13 项
+
+# 小语料配对训练（约 75 s，100 步三臂）
+python scripts/train_small_corpus.py
+
+# 手动训练（200 步 / 102400 tokens）
+python scripts/pack_text_corpus.py --src corpus.txt --out data/processed/demo --seq-len 128
+python -m simplcore.core.train --config configs/ci/tiny_phase.yaml \
+  --data-dir data/processed/demo --seq-len 128 --max-steps 200 \
+  --micro-batch 4 --override sgc_phase_content_mode=off --out-dir runs/demo
+```
+
+依赖：Python ≥3.10、torch ≥2.1、numpy ≥1.24、pytest、pyyaml。本仓库验证环境为 torch 2.2.2 / CPU fp32；torch 2.2.2 需配 `numpy<2`。
+
+## 验证结果（全部在本仓库可复现）
+
+| 入口 | 结果 |
+|---|---|
+| `validate_imports.py` | 8/8（含 5 步训练 loss 6.9779→3.9285） |
+| `test_sgc_phase.py` | 19 passed |
+| `verify_phase_runtime.py` | 10/10 |
+| `verify_phase_landing.py` | 13/13 |
+| `train_small_corpus.py` | 判定成功：零回归 Δval=+0.005、便宜 1.10x、等预算 +3.3% |
+
+200 步配对（240 KB 字符莎士比亚，同 seed/lr/token 预算，CPU fp32）：
+
+| 臂 | val_loss | wall_s |
+|---|---|---|
+| 纯 SGC | 2.6235 | 18.1 |
+| phase/off | 2.6257 | 18.0 |
+| phase/off + `--train-chunk 32` | 2.6255 | 38.1 |
+| phase/out_proj | 2.7990 | 58.6 |
+| phase/residual | 2.9986 | 60.0 |
+| 修复前默认（内容通路全开） | 3.3978 | 57.0 |
+
+`verify_phase_runtime.py` 的 R7 用真实 `PhaseSpectrumMemory` 算子、`chunk_forward` 流式累计、学出来的内容门控，在 P=2048 / n_near=1024 / L=8192 的近邻干扰协议下得到 0.938 vs dense 0.000。
+
+## 文档
+
+- `docs/PHASE_SPECTRUM.md` — 主干落地设计、四套验证、P 设计空间与便宜性区间
+- `docs/SMALL_CORPUS_TRAINING.md` — 小语料训练完整报告，**含负面结果与根因**
+- `docs/SGC_CORE.md` — 原 SGC 公式与代码逐条对应
+- `docs/RETRIEVAL_BOUND.md` — 固定状态检索 SNR 界
+- `docs/MQAR_PROTOCOL.md` — 按内容取址协议与三条闸门
+
+## 诚实边界
+
+1. 只验证了机制正确性，**没有验证规模化的质量**；训练证据最大到 102400 tokens 的字符级 smoke。
+2. 与 attention 的对照只在合成协议和这份小语料上跑过，**未过 `equal_budget` 的配对区间与吞吐闸门**，不能引用为质量结论。
+3. 相位谱内容通路在字符 LM 上**净负**；其价值在按内容取址任务。这份仓库不把负面结果包装成「主干全面超越」。
+4. `RETRIEVAL_BOUND` 未被推翻：有效状态维从 `O(d)` 扩到 `O(P·D)`，P 是主干超参；负载超 `O(P·D)` 仍饱和，扩大 P 只把饱和点推后，代价是常数级状态与计算。
+5. 「通用模型能力超过 transformer 及其变体」不是可证明的命题，只靠预注册实验证伪/证实。
+6. P 是容量旋钮：P≤1024 全程读低 >10x，P=2048 在 L=32k 只有 7.8x，P=4096 在 L=32k 只有 3.9x；状态始终与 L 无关，长 L 优势线性放大。
+
+## 许可
+
+Apache-2.0，见 LICENSE。源自 kino-koki/SimplCore（同许可，Copyright 2026 六安市青奈科技有限责任公司）。

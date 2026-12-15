@@ -1,0 +1,33 @@
+# 1B 通用预训练配方。宽度 2048 / 15 层，嵌入占比 ~3%，
+# 与同预算 decoder-only Transformer 的非嵌入参数同量级（对齐口径见 docs/TRAINING.md）。
+model:
+  vocab_size: 32000
+  dim: 2048
+  num_layers: 15
+  num_bases: 128
+  decay_max: 16384
+  local_kernel: 4
+  num_heads: 16
+  # ffn 3.0：sgc-d 的 delta 通路每层多 3D²（与 QKV 同量级），
+  # 从 FFN 让出这部分，非嵌入参数与同预算 Transformer 对齐。
+  ffn_ratio: 3.0
+  mixer: sgc-d
+  sgc_delta_heads: 16
+  sgc_delta_chunk: 64
+  sgc_delta_shift: 1
+train:
+  seq_len: 4096
+  micro_batch: 2
+  global_batch_tokens: 1048576
+  lr: 3.0e-4
+  lr_min: 3.0e-5
+  warmup: 1000
+  weight_decay: 0.1
+  betas: [0.9, 0.95]
+  dtype: bf16
+  optimizer: adafactor
+  max_steps: 30000
+  eval_every: 500
+  save_every: 2000
+data:
+  data_dir: data/processed/zh

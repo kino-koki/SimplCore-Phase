@@ -1,0 +1,30 @@
+# Repository hygiene: keep text diffs readable and binary assets out of diffs.
+# NOTE: CJK file names showing as octal-quoted paths in `git ls-files` is a
+# local display setting, not a repository defect:
+#     git config core.quotepath false
+# applies to the local clone only and is not stored in the repository.
+
+*.py    text eol=lf
+*.md    text eol=lf
+*.json  text eol=lf
+*.txt   text eol=lf
+*.c     text eol=lf
+*.h     text eol=lf
+*.cpp   text eol=lf
+*.cu    text eol=lf
+*.sh    text eol=lf
+*.toml  text eol=lf
+*.ini   text eol=lf
+*.yaml  text eol=lf
+*.yml   text eol=lf
+*.csv   text eol=lf
+
+*.pdf   binary
+*.zip   binary
+*.png   binary
+*.jpg   binary
+*.jpeg  binary
+*.webp  binary
+*.npz   binary
+*.npy   binary
+*.safetensors binary

@@ -1,0 +1,107 @@
+# ── Python 运行时缓存 ──────────────────────────────
+__pycache__/
+*.py[cod]
+*.pyo
+*.egg-info/
+.pytest_cache/
+.pytest_tmp/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# ── 虚拟环境（历史环境保留在本地磁盘，不入库）──────
+.venv/
+.venv*/
+venv/
+env/
+
+# ── 编辑器 / IDE ──────────────────────────────────
+.vscode/
+.idea/
+*.swp
+.DS_Store
+Thumbs.db
+
+# ── 构建产物 ──────────────────────────────────────
+build/
+dist/
+wheels/
+*.egg
+*.whl
+*.jar
+
+# ── vendored 第三方依赖（应装进 venv，不入库）───────
+libs/
+
+# ── 训练产物（由 scripts/ 与 train 入口重建）────────
+runs/
+checkpoints/
+output/
+logs/
+*.log
+*.err
+
+# ── 数据与语料（由 scripts/download_corpus.py + build_corpus.py 重建）
+data/raw/
+data/*.txt
+data/processed/
+tokenized_cache/
+corpus/
+artifacts/tok_train_test/
+artifacts/mix_smoke/
+artifacts/mix_smoke_native/
+artifacts/tok_test_corpus.jsonl
+*.parquet
+*.arrow
+
+# ── 模型权重（可由训练重建）────────────────────────
+*.pt
+*.pth
+*.ckpt
+*.safetensors
+*.pkl
+models/
+
+# ── 本地临时 ──────────────────────────────────────
+*.tmp
+*.bak
+*.old
+
+# ── 本地归档（不入库）────────────────────────────────
+# .trash/          —— 已删除模块与脚本的可回滚归档
+# research/        —— 早期路线原型（不发布、不进 CI）
+.trash/
+research/
+
+# ── pytest 临时目录 ────────────────────────────────
+tmp/
+
+# ── 开源排除（2026-10-31 开源核对）────────────────
+# 训练产物 / 语料 / 本地工具目录不入库
+runs/
+corpus/
+.artifacts_local/
+.arts/
+.workbuddy/
+.merkle-snapshot.json
+# 第三方项目（有自己的版权与许可证，随 PyPI/上游获取）
+third_party/OpenMythos/
+.archive/third_party_docs/
+data/hotswitch/
+
+# ── 本地归档（不入库）────────────────────────────────
+.archive/**
+!/.archive/.gitkeep
+
+# ── 论文产物（体积大，单独发布）──────────────────────
+paper/artifacts/*.pdf
+paper/artifacts/*.png
+paper/artifacts/pages/
+paper/artifacts/pdf_check_*/
+paper/artifacts/pdf_final/
+paper/artifacts/deliver_relayout/
+
+# 循环帧/一次性帧暂存
+.loop_frames/
+runs/nb43_caps/

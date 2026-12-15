@@ -1,0 +1,19 @@
+# CI / 单元测试用的最小配置。
+# 它不是"预设规模档"，而是**测试夹具**：只有流水线（前向/反向/流式/分块）
+# 需要的最小宽度。任何质量数字都不能用这份配置下的模型来声称。
+model:
+  vocab_size: 1024
+  dim: 128
+  num_layers: 2
+  num_bases: 16
+  decay_max: 256
+  local_kernel: 4
+  num_heads: 4
+  mixer: sgc
+train:
+  lr: 3.0e-4
+  micro_batch: 4
+  seq_len: 512
+  max_steps: 100
+data:
+  data_dir: null

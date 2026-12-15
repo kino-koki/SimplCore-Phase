@@ -1,0 +1,83 @@
+{
+  "date": "2026-12-06",
+  "device": "cpu",
+  "corpus": "tiny-shakespeare(packed)",
+  "corpus_tokens": {
+    "train": 664276,
+    "val": 7079,
+    "test": 4621
+  },
+  "preset": "debug (2L, dim128, M=16, 0.506M params)",
+  "budget": {
+    "steps": 4000,
+    "micro_batch": 8,
+    "seq_len": 128,
+    "tokens": 4096000,
+    "seed": 1337
+  },
+  "arms": {
+    "ms": {
+      "val_best_loss": 1.58399,
+      "val_ppl": 4.87,
+      "test_ppl_L128": 4.82,
+      "test_ppl_L512": 4.803,
+      "test_ppl_L1024": 4.809,
+      "gate": {
+        "top1": 0.522,
+        "word_valid": 0.711,
+        "verdict": "readable"
+      }
+    },
+    "single": {
+      "val_best_loss": 1.5641,
+      "val_ppl": 4.78,
+      "test_ppl_L128": 4.762,
+      "test_ppl_L512": 4.762,
+      "test_ppl_L1024": 4.768,
+      "gate": {
+        "top1": 0.526,
+        "verdict": "n/a(未跑)"
+      }
+    },
+    "legacy": {
+      "val_best_loss": 1.56472,
+      "val_ppl": 4.78,
+      "test_ppl_L128": 4.732,
+      "test_ppl_L512": 4.732,
+      "test_ppl_L1024": 4.739,
+      "gate": {
+        "top1": 0.523,
+        "verdict": "n/a(未跑)"
+      }
+    }
+  },
+  "distill": {
+    "teacher": "runs/ts/ms/best.pt",
+    "steps": 2500,
+    "alpha": 0.7,
+    "temp": 2.0,
+    "before": {
+      "ppl": 69.18,
+      "teacher_agree": 0.0192,
+      "top1": 0.02
+    },
+    "after": {
+      "ppl": 5.25,
+      "teacher_agree": 0.8663,
+      "top1": 0.4883
+    },
+    "student_gate": {
+      "ppl": 5.24,
+      "top1": 0.491,
+      "word_valid": 0.725,
+      "verdict": "readable"
+    }
+  },
+  "verdicts": {
+    "L0_purity_numerics": "pass (full pytest green; 23 multiscale guards)",
+    "L1_mechanism_ablation": "FAIL (ms -1.2% vs single at L=128; 512/1024 持平)",
+    "L3_distill": "pass (ppl 69.18->5.25, teacher_agree 1.9%->86.6%)",
+    "speak_gate": "pass (pure-SGC readable, word_valid .711/.725)",
+    "L2/L4": "not run (needs GPU + long-seq training)"
+  }
+}

@@ -1,0 +1,28 @@
+# 3B 通用预训练配方（多卡）。序列长度课程是显式配置，不是代码内常量。
+model:
+  vocab_size: 32000
+  dim: 2560
+  num_layers: 32
+  num_bases: 128
+  decay_max: 16384
+  local_kernel: 4
+  num_heads: 20
+  # ffn 3.4：delta 通路的 3D² 从 FFN 让出，总量落在 ~3B
+  ffn_ratio: 3.4
+  mixer: sgc-d
+  sgc_delta_heads: 16
+  sgc_delta_chunk: 64
+  sgc_delta_shift: 1
+train:
+  seq_len: 4096
+  micro_batch: 1
+  global_batch_tokens: 2097152
+  lr: 2.0e-4
+  lr_min: 2.0e-5
+  warmup: 2000
+  weight_decay: 0.1
+  dtype: bf16
+  max_steps: 40000
+  train_chunk: 4096
+data:
+  data_dir: data/processed/zh

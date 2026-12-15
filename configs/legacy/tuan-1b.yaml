@@ -1,0 +1,71 @@
+# 由 82bca3c 的 SIMPLCORE_PRESETS['tuan-1b'] 逐字段导出。
+# 历史档位的数值被冻结在这里（数据），代码里不再有预设表。
+model:
+  vocab_size: 32000
+  dim: 2048
+  num_layers: 15
+  ffn_ratio: 4.0
+  mixer: sgc
+  num_bases: 128
+  decay_max: 16384
+  local_kernel: 4
+  content_gate: true
+  out_gate: false
+  evidence_gate: false
+  uncertainty_gate: false
+  use_abstain: false
+  use_memory: false
+  use_physics_world_model: false
+  norm: rmsnorm
+  num_heads: 16
+  tie_embeddings: true
+  dropout: 0.0
+  norm_eps: 1.0e-06
+  fft_dtype: float32
+  grad_checkpoint: false
+  init_std: 0.02
+  gate_ab: false
+  use_mixer_stream: false
+  srf_heads: 8
+  srf_chunk: 32
+  codec_kind: char
+  context:
+    max_seq_len: 4000000
+    curriculum:
+    - seq_len: 4096
+      until_frac: 0.1
+    - seq_len: 16384
+      until_frac: 0.25
+    - seq_len: 65536
+      until_frac: 0.45
+    - seq_len: 262144
+      until_frac: 0.65
+    - seq_len: 1048576
+      until_frac: 0.85
+    - seq_len: 4000000
+  sgc_path_gate: false
+  sgc_inst_nonlin: false
+  sgc_init_mode: logfreq
+  decay_scale: 1.0
+  sgc_rho_param: sigmoid
+  sgc_kernel_norm: none
+  sgc_multi_scale: false
+  sgc_scale_groups: 2
+  snn_decay: 0.9
+  snn_threshold: 0.1
+  snn_surrogate_slope: 5.0
+  use_ncm: false
+  ncm_dim: 64
+  ncm_alpha: 0.15
+  ncm_beta: 0.7
+  ncm_future_weight: 1.0
+  ncm_label_classes: 0
+  ncm_label_weight: 1.0
+  ncm_group_classes: 0
+  ncm_group_weight: 1.0
+  sgc_route_groups: 4
+  sgc_route_topk: 2
+  sgc_route_aux: 1.0
+  sgc_bind_slots: 128
+  sgc_bind_gate_init: 0.0
+  sgc_bind_mode: bound
