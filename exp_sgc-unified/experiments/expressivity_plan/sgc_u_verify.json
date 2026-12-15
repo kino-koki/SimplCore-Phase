@@ -1,0 +1,106 @@
+{
+  "protocol": {
+    "change": "Mamba-3 三理念落到 SGC 原生通路 + 命名统一到 mixer=sgc / sgc_u_*",
+    "question": "理念融入是否降纯度？O(1) 是否破？命名是否收敛？",
+    "scope": "架构约束与命名收敛；能力/质量读数不进本轮判据",
+    "config": "dim=64 layers=2 bases=32 R=4, sgc_u_trapezoid/phase/mimo_rank"
+  },
+  "verdict": {
+    "U1_independent_impl": true,
+    "U2_O1_preserved": true,
+    "U3_purity_not_reduced": true,
+    "U4_three_forms_dual": true,
+    "U5_causal": true,
+    "U6_init_bit_exact": true,
+    "U7_naming_unified": true,
+    "U8_knob_learnable": true
+  },
+  "detail": {
+    "U1": {
+      "imports": [
+        "__future__",
+        "math",
+        "sgc",
+        "torch",
+        "typing"
+      ],
+      "third_party_ssm_hits": []
+    },
+    "U2": {
+      "base_state_per_layer": [
+        17152,
+        17152
+      ],
+      "u_state_per_layer": [
+        17412,
+        17412
+      ],
+      "delta_per_layer": 260,
+      "read_bytes_per_token_formula": "R*D*4 (L-independent)",
+      "read_bytes_per_token": 1024,
+      "streaming_us_per_token": 1416.6
+    },
+    "U3": {
+      "default_score": 100,
+      "enabled_score": 100,
+      "deductions": {},
+      "features": {
+        "qkv_proj": false,
+        "pairwise_scoring": false,
+        "local_window_kv": false,
+        "growing_kv_cache": false,
+        "rope_or_position_table": false,
+        "global_pairwise": false
+      },
+      "by_file": {
+        "sgc_u.py": {
+          "qkv_proj": false,
+          "pairwise_scoring": false,
+          "local_window_kv": false,
+          "growing_kv_cache": false,
+          "rope_or_position_table": false,
+          "global_pairwise": false
+        }
+      },
+      "guards": {
+        "assert_pure_config": "PASS",
+        "assert_registry_pure": "PASS",
+        "assert_source_attention_free": "PASS"
+      },
+      "attention_like_modules": 0,
+      "source_attention_hits": 0,
+      "min_score": 67
+    },
+    "U4_U6": {
+      "full_vs_chunk": 0.0,
+      "full_vs_step": 4.76837158203125e-07,
+      "init_bit_exact_vs_pure_sgc": 0.0,
+      "causal_maxdiff": 2.384185791015625e-07
+    },
+    "U7": {
+      "mixer_kinds": [
+        "sgc",
+        "sgc-bind",
+        "sgc-d",
+        "sgc-nogate",
+        "sgc-nolocal",
+        "sgc-r",
+        "snn-sgc",
+        "srf"
+      ],
+      "family_covers_all": true,
+      "class_path_keys_match": true,
+      "new_mixer_name_added": false,
+      "unified_knob_fields": [
+        "sgc_u_trapezoid",
+        "sgc_u_phase",
+        "sgc_u_mimo_rank"
+      ],
+      "validate_rejects_knob_on_other_mixer": true
+    },
+    "U8": {
+      "inject_grad_abs_max_at_zero": 0.00016944437811616808
+    }
+  },
+  "_summary": "8/8 PASS"
+}

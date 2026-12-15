@@ -1,0 +1,389 @@
+{
+  "protocol": {
+    "document": "SimplCore_表达力改造实施方案 Stage 1 (MoK/readout rank-R) + Stage 3 (two-point gate)",
+    "upper_bound": "A (状态追踪/形式语言); 不得据此宣称 B 或 C",
+    "budget": "300 steps x batch 64 x L=16, lr=0.002, seed=0, dim=64, 2 layers; FFN solved per arm for <1% non-embed param match",
+    "tasks": {
+      "parity": "累积和 mod 2",
+      "mod3": "累积和 mod 3",
+      "s5": "4 个相邻换位生成元的累积置换 (5 类)"
+    },
+    "eval": "independent stream, 256 samples per length, lengths [16, 32, 64, 128]",
+    "arms": {
+      "sgc": "product-tree SpectralGlobalConv (linear + analytic_l2, num_bases=32)",
+      "mok4": "same core with native num_kernels=4 (Mixture-of-Kernels, Stage 1)",
+      "trap": "same core + input-side width-2 two-point gate (Stage 3 proposal)",
+      "mok4_trap": "both",
+      "attn": "eval-whitelist minimal causal 4-head attention with RoPE"
+    },
+    "invariants": "LTI core / FFT-IIR dual / purity guards / 16-op contract untouched; streaming state independent of L; product tree zero changes; O(1) ledger unchanged"
+  },
+  "ffn_solve": {
+    "parity": {
+      "sgc": 128,
+      "mok4": 84,
+      "trap": 128,
+      "mok4_trap": 84,
+      "attn": 120
+    },
+    "mod3": {
+      "sgc": 128,
+      "mok4": 84,
+      "trap": 128,
+      "mok4_trap": 84,
+      "attn": 120
+    },
+    "s5": {
+      "sgc": 128,
+      "mok4": 84,
+      "trap": 128,
+      "mok4_trap": 84,
+      "attn": 120
+    }
+  },
+  "sgc": {
+    "parity": {
+      "acc_by_len": {
+        "L16": 0.4883,
+        "L32": 0.5312,
+        "L64": 0.5547,
+        "L128": 0.5117
+      },
+      "causal_maxdiff": 3.725290298461914e-08,
+      "causal_pass": true,
+      "wall_s": 16.3,
+      "loss_curve": [
+        0.7047,
+        0.6958,
+        0.6949,
+        0.6864
+      ],
+      "ffn": 128,
+      "params": 79618,
+      "non_embed": 79490,
+      "state_bytes": 34304
+    },
+    "mod3": {
+      "acc_by_len": {
+        "L16": 0.2773,
+        "L32": 0.3516,
+        "L64": 0.3438,
+        "L128": 0.3672
+      },
+      "causal_maxdiff": 7.450580596923828e-08,
+      "causal_pass": true,
+      "wall_s": 14.6,
+      "loss_curve": [
+        1.1174,
+        1.1093,
+        1.1063,
+        1.0965
+      ],
+      "ffn": 128,
+      "params": 79746,
+      "non_embed": 79554,
+      "state_bytes": 34304
+    },
+    "s5": {
+      "acc_by_len": {
+        "L16": 0.2656,
+        "L32": 0.2109,
+        "L64": 0.2266,
+        "L128": 0.2422
+      },
+      "causal_maxdiff": 8.940696716308594e-08,
+      "causal_pass": true,
+      "wall_s": 16.6,
+      "loss_curve": [
+        1.5864,
+        1.5403,
+        1.5491,
+        1.5337
+      ],
+      "ffn": 128,
+      "params": 79938,
+      "non_embed": 79682,
+      "state_bytes": 34304
+    }
+  },
+  "mok4": {
+    "parity": {
+      "acc_by_len": {
+        "L16": 0.4883,
+        "L32": 0.5312,
+        "L64": 0.5547,
+        "L128": 0.5117
+      },
+      "causal_maxdiff": 8.940696716308594e-08,
+      "causal_pass": true,
+      "wall_s": 22.2,
+      "loss_curve": [
+        0.7053,
+        0.6967,
+        0.6944,
+        0.6853
+      ],
+      "ffn": 84,
+      "params": 79626,
+      "non_embed": 79498,
+      "state_bytes": 34304
+    },
+    "mod3": {
+      "acc_by_len": {
+        "L16": 0.3086,
+        "L32": 0.3516,
+        "L64": 0.3125,
+        "L128": 0.3516
+      },
+      "causal_maxdiff": 5.960464477539063e-08,
+      "causal_pass": true,
+      "wall_s": 21.6,
+      "loss_curve": [
+        1.1183,
+        1.1109,
+        1.1046,
+        1.0963
+      ],
+      "ffn": 84,
+      "params": 79754,
+      "non_embed": 79562,
+      "state_bytes": 34304
+    },
+    "s5": {
+      "acc_by_len": {
+        "L16": 0.2656,
+        "L32": 0.2109,
+        "L64": 0.2266,
+        "L128": 0.2422
+      },
+      "causal_maxdiff": 1.1920928955078125e-07,
+      "causal_pass": true,
+      "wall_s": 22.2,
+      "loss_curve": [
+        1.5854,
+        1.5432,
+        1.5515,
+        1.5349
+      ],
+      "ffn": 84,
+      "params": 79946,
+      "non_embed": 79690,
+      "state_bytes": 34304
+    }
+  },
+  "trap": {
+    "parity": {
+      "acc_by_len": {
+        "L16": 0.4883,
+        "L32": 0.5312,
+        "L64": 0.5547,
+        "L128": 0.5117
+      },
+      "causal_maxdiff": 7.450580596923828e-08,
+      "causal_pass": true,
+      "wall_s": 15.8,
+      "loss_curve": [
+        0.7044,
+        0.6958,
+        0.6948,
+        0.6867
+      ],
+      "ffn": 128,
+      "params": 79748,
+      "non_embed": 79620,
+      "state_bytes": 34824
+    },
+    "mod3": {
+      "acc_by_len": {
+        "L16": 0.2773,
+        "L32": 0.3516,
+        "L64": 0.3438,
+        "L128": 0.3672
+      },
+      "causal_maxdiff": 5.960464477539063e-08,
+      "causal_pass": true,
+      "wall_s": 15.0,
+      "loss_curve": [
+        1.1173,
+        1.1094,
+        1.1062,
+        1.0973
+      ],
+      "ffn": 128,
+      "params": 79876,
+      "non_embed": 79684,
+      "state_bytes": 34824
+    },
+    "s5": {
+      "acc_by_len": {
+        "L16": 0.2656,
+        "L32": 0.2109,
+        "L64": 0.2266,
+        "L128": 0.2422
+      },
+      "causal_maxdiff": 1.1920928955078125e-07,
+      "causal_pass": true,
+      "wall_s": 15.6,
+      "loss_curve": [
+        1.587,
+        1.5409,
+        1.549,
+        1.5328
+      ],
+      "ffn": 128,
+      "params": 80068,
+      "non_embed": 79812,
+      "state_bytes": 34824
+    }
+  },
+  "mok4_trap": {
+    "parity": {
+      "acc_by_len": {
+        "L16": 0.4883,
+        "L32": 0.5312,
+        "L64": 0.5547,
+        "L128": 0.5117
+      },
+      "causal_maxdiff": 5.960464477539063e-08,
+      "causal_pass": true,
+      "wall_s": 22.7,
+      "loss_curve": [
+        0.7044,
+        0.6967,
+        0.6943,
+        0.6856
+      ],
+      "ffn": 84,
+      "params": 79756,
+      "non_embed": 79628,
+      "state_bytes": 34824
+    },
+    "mod3": {
+      "acc_by_len": {
+        "L16": 0.2773,
+        "L32": 0.3516,
+        "L64": 0.3438,
+        "L128": 0.3672
+      },
+      "causal_maxdiff": 5.960464477539063e-08,
+      "causal_pass": true,
+      "wall_s": 21.4,
+      "loss_curve": [
+        1.1183,
+        1.1111,
+        1.1046,
+        1.0967
+      ],
+      "ffn": 84,
+      "params": 79884,
+      "non_embed": 79692,
+      "state_bytes": 34824
+    },
+    "s5": {
+      "acc_by_len": {
+        "L16": 0.2656,
+        "L32": 0.2109,
+        "L64": 0.2266,
+        "L128": 0.2422
+      },
+      "causal_maxdiff": 8.940696716308594e-08,
+      "causal_pass": true,
+      "wall_s": 22.9,
+      "loss_curve": [
+        1.5859,
+        1.5435,
+        1.5516,
+        1.5341
+      ],
+      "ffn": 84,
+      "params": 80076,
+      "non_embed": 79820,
+      "state_bytes": 34824
+    }
+  },
+  "attn": {
+    "parity": {
+      "acc_by_len": {
+        "L16": 0.5078,
+        "L32": 0.5,
+        "L64": 0.5117,
+        "L128": 0.4492
+      },
+      "causal_maxdiff": 0.0,
+      "causal_pass": true,
+      "wall_s": 9.4,
+      "loss_curve": [
+        0.6985,
+        0.6957,
+        0.6939,
+        0.6968
+      ],
+      "ffn": 120,
+      "params": 79744,
+      "non_embed": 79616,
+      "state_bytes": 0
+    },
+    "mod3": {
+      "acc_by_len": {
+        "L16": 0.2891,
+        "L32": 0.3398,
+        "L64": 0.3203,
+        "L128": 0.3477
+      },
+      "causal_maxdiff": 0.0,
+      "causal_pass": true,
+      "wall_s": 10.6,
+      "loss_curve": [
+        1.1228,
+        1.1296,
+        1.1007,
+        1.1041
+      ],
+      "ffn": 120,
+      "params": 79872,
+      "non_embed": 79680,
+      "state_bytes": 0
+    },
+    "s5": {
+      "acc_by_len": {
+        "L16": 0.2969,
+        "L32": 0.1797,
+        "L64": 0.2031,
+        "L128": 0.1914
+      },
+      "causal_maxdiff": 0.0,
+      "causal_pass": true,
+      "wall_s": 11.0,
+      "loss_curve": [
+        1.5664,
+        1.5501,
+        1.5452,
+        1.5112
+      ],
+      "ffn": 120,
+      "params": 80064,
+      "non_embed": 79808,
+      "state_bytes": 0
+    }
+  },
+  "verdict": {
+    "A1_sgc_parity_ood": 0.5325,
+    "A1_gap_supported": true,
+    "mok4_parity_ood_gain": 0.0,
+    "mok4_mod3_ood_gain": -0.0156,
+    "mok4_s5_ood_gain": 0.0,
+    "trap_parity_ood_gain": 0.0,
+    "combo_parity_ood_gain": 0.0,
+    "stage13_lever_supported": false,
+    "equal_budget_param_dev_max": 0.00173,
+    "equal_budget_within_5pct": true,
+    "state_ledger": {
+      "sgc": 34304,
+      "mok4": 34304,
+      "trap": 34824,
+      "mok4_trap": 34824,
+      "attn": 0
+    },
+    "all_causal": true
+  }
+}
