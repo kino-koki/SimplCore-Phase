@@ -56,30 +56,20 @@ def main() -> int:
     ab = {L: m.chunk * (m.bases * m.dim * 8 * 2 + m.dim * 4 * 3) for L in LS}
     ok &= check("L4 每 token 前向激活（chunk 固定）与 L 无关", len(set(ab.values())) == 1,
                 f"{ab[LS[0]]/1024:.1f} KiB/token @ L∈{LS}")
-    # L5 数值恒定性：同 token 在 L=64 与 L=4096 下输出逐位相同（因果 + 状态无关）
+    # L5 严格因果：扰动 t 之后的内容，t 及之前的读出必须逐位不变。
+    # 注意「同一 token 在不同前置上下文下读出不同」是内容寻址的设计意图，
+    # 不是因果泄漏；因果只要求「未来不影响过去」。
     torch.manual_seed(0)
-    # 数值检验用小配置（占存量 O(C·P·D)，与 L 无关；小 P/D 不改变算子性质）
     ms = PhaseSpectrumMemory(dim=32, bases=16, rho=1.0, chunk=64).eval()
-    h64 = torch.randn(1, 64, 32)
-    o64, _ = ms.chunk_forward(h64, ms.init_state(1, h64.device, h64.dtype))
-    h4k = torch.cat([torch.randn(1, 4032, 32), h64], dim=1)
-    o4k, _ = ms.chunk_forward(h4k, ms.init_state(1, h4k.device, h4k.dtype))
-    # 注意：读出门是内容门控的记忆，先置上下文不同 ⇒ 状态不同 ⇒ 读出不同，
-    # 这是设计意图（非因果泄漏）。恒定的是「常驻状态维度/每 token 成本」，
-    # 不是「读出值」。这里只验证：前置上下文与查询无关时，位置 t 的读出
-    # 只取决于 t 及之前（严格因果：改未来不影响过去）。
+    h = torch.randn(1, 64, 32)
+    h2 = h.clone()
+    h2[:, 40:] = torch.randn(1, 24, 32)
     with torch.no_grad():
-        s0 = ms.init_state(1, h64.device, h64.dtype)
-        for t in range(32):                      # 相同历史
-            _, s0 = ms.step(h64[:, t:t + 1], s0)
-        sA, sB = s0, s0
-        for t in range(32, 64):                  # 未来不同
-            oA, sA = ms.step(h64[:, t:t + 1], sA)
-            oB, sB = ms.step(torch.randn(1, 1, 32), sB)
-    ok &= check("L5 严格因果：流式下位置 t 的读出不受 t 之后内容影响",
-                torch.allclose(oA, oB, atol=1e-6),
-                f"max|Δ|={(oA[0,0,:32]-oB[0,0,:32]).abs().max().item()}；"
-                f"同一 token 在不同前置上下文下读出不同属设计意图（内容寻址）")
+        o1, _ = ms.chunk_forward(h, ms.init_state(1, h.device, h.dtype))
+        o2, _ = ms.chunk_forward(h2, ms.init_state(1, h.device, h.dtype))
+    diff = float((o1[:, :40] - o2[:, :40]).abs().max())
+    ok &= check("L5 严格因果：扰动未来位置不影响已产生读出", diff < 1e-6,
+                f"max|Δ|={diff:.3e}；同一 token 在不同前置上下文下读出不同属设计意图（内容寻址）")
     # L6 每 token 流式耗时不随 L 增长（单位置 step）
     t = {}
     for L in [64, 1024]:

@@ -1,7 +1,8 @@
 # 恒定预算内容寻址（CBCA）：结构与严格实验证明
 
 **入口**：`python scripts/prove_const_budget.py`（约 3 分钟，输出 `runs/cbca_proof.json`）
-**守护**：`python -m pytest simplcore/core/tests/test_phase_const.py -q`（7 项）
+**守护**：`python -m pytest simplcore/core/tests/test_phase_const.py -q`（7 项）；
+另有 `python scripts/verify_phase_L_invariance.py`（L1–L7，ALL PASS，验相位谱主干的每 token 量恒定与严格因果）
 **结果**：**13/13 PASS**，退出码 0。
 
 ## 要满足的三件事
