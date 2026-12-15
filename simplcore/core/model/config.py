@@ -318,6 +318,12 @@ class SimplCoreConfig:
     sgc_phase_content_mode: str = "out_proj"
     #: 本层只留内容通路（三路基线乘 0），用于交错排布与隔离实验。
     sgc_phase_only: bool = False
+    #: 内容读出逐位置 RMS 归一化到隐状态幅度（无新增参数，默认关）。
+    #: 关时与旧行为逐位一致；开时消除未训练读出淹没主干三路的幅度失配。
+    sgc_phase_content_norm: bool = False
+    #: 零初始化逐通道内容注入门（D 个新增可训练参数/层，默认关）。
+    #: 开时初始前向与纯 SGC 逐位一致，但梯度可进入内容通路。
+    sgc_phase_channel_gate: bool = False
     #: Opt-in bounded self-rewrite ledger; default-OFF so C(sigma) and the
     #: parameter budget are unchanged.  NOT a mixer, never enters the registry.
     self_rewrite: SelfRewriteConfig = field(default_factory=SelfRewriteConfig)
@@ -789,6 +795,8 @@ def analytic_params(cfg: SimplCoreConfig) -> int:
         # + 两个标量（base_scale / content_scale）。状态是激活，不是参数。
         if cfg.mixer == "sgc-phase":
             per += cfg.sgc_phase_bases * d + d + 5
+            if getattr(cfg, "sgc_phase_channel_gate", False):
+                per += d                      # 零初始化逐通道注入门
         if cfg.mixer == "sgc-d":
             per += 3 * d * d + d * cfg.sgc_delta_heads + 3
         if cfg.mixer == "sgc-bind":

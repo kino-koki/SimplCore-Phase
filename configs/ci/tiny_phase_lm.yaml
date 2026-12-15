@@ -1,0 +1,31 @@
+# LM 质量推荐档（240 KB 字符语料 / 200 步配对实验得出）。
+# 与 tiny_phase.yaml 同相位谱超参，只动三处 LM 杠杆：
+#   num_bases 16 -> 64        : SGC 原生基数量，质量主要来源（Δval -0.0776）
+#   sgc_phase_channel_gate    : 零初始化可学逐通道注入门，初始前向等价于纯 SGC
+#   sgc_base_scale_init 1.0   : 三路混合不缩放，配合零门做逐位等价起点
+# 仍是测试夹具，不是预设规模档；任何规模化质量结论都不能用这份配置声称。
+model:
+  vocab_size: 1024
+  dim: 128
+  num_layers: 2
+  num_bases: 64
+  decay_max: 256
+  local_kernel: 4
+  num_heads: 4
+  mixer: sgc-phase
+  sgc_phase_bases: 64
+  sgc_phase_alpha: 20.0
+  sgc_phase_rho: 1.0
+  sgc_phase_gate_gain: 50.0
+  sgc_phase_chunk: 32
+  sgc_phase_gate_init: -2.0
+  sgc_phase_content_mode: out_proj
+  sgc_phase_channel_gate: true
+  sgc_base_scale_init: 1.0
+train:
+  lr: 3.0e-4
+  micro_batch: 4
+  seq_len: 512
+  max_steps: 100
+data:
+  data_dir: null

@@ -214,7 +214,9 @@ class PhaseBoundSGC(SpectralGlobalConv):
                  content_scale_init: float = 1.0,
                  content_mode: str = "out_proj",
                  gate_init: float = -2.0,
-                 phase_only: bool = False, **kwargs: Any) -> None:
+                 phase_only: bool = False,
+                 content_norm: bool = False,
+                 channel_gate: bool = False, **kwargs: Any) -> None:
         super().__init__(dim=dim, **kwargs)
         if content_mode not in ("out_proj", "residual", "off"):
             raise ValueError("content_mode must be 'out_proj' | 'residual' | 'off'")
@@ -228,6 +230,18 @@ class PhaseBoundSGC(SpectralGlobalConv):
         #:   对 MQAR / 近邻干扰这类按内容取址任务有利，但会损害 LM 训练初期。
         self.content_mode = content_mode
         self.phase_only = bool(phase_only)
+        #: 内容读出幅度归一化（默认关，关时逐位保持旧行为）。开启后把读出
+        #: 逐 (B,pos) 的 RMS 对齐到隐状态 h 的 RMS，消除「未训练读出 std 是
+        #: 主干三路 10 倍」的幅度失配；这样注入门不必取极小负值才能不淹没
+        #: 主干，梯度也能真正进入相位谱通路。归一化是逐位置的确定性函数，
+        #: 不引入跨时间依赖，整段 / 分块 / 流式三形式仍然一致。
+        self.content_norm = bool(content_norm)
+        #: 零初始化逐通道注入门（默认关）。与标量 sigmoid(inject_gate) 不同，
+        #: 线性门在零点的梯度是 d(g·o)/dg = o ≠ 0，而 sigmoid(-8) 的梯度约
+        #: 3e-4、200 步内根本学不动。零初始化让初始前向严格等价于纯 SGC，
+        #: 同时给内容通路一条有梯度的学习路径（LoRA 式零门）。
+        self.channel_gate = (nn.Parameter(torch.zeros(dim))
+                             if channel_gate else None)
         self.phase = PhaseSpectrumMemory(
             dim=dim, bases=phase_bases, alpha=phase_alpha, rho=phase_rho,
             gate_gain=phase_gate_gain, chunk=phase_chunk,
@@ -254,11 +268,22 @@ class PhaseBoundSGC(SpectralGlobalConv):
     def _inj(self) -> torch.Tensor:
         return torch.sigmoid(self.phase.inject_gate)
 
+    def _post_content(self, o: torch.Tensor, h: torch.Tensor) -> torch.Tensor:
+        """注入门 + 可选幅度归一化；三种形式共用，保证逐位一致。"""
+        if self.content_norm:
+            hr = h.real if torch.is_complex(h) else h
+            target = torch.sqrt(hr.pow(2).mean(dim=-1, keepdim=True))
+            current = torch.sqrt(o.pow(2).mean(dim=-1, keepdim=True)) + 1e-6
+            o = o * (target / current).to(o.dtype)
+        if self.channel_gate is not None:
+            o = o * self.channel_gate.to(o.dtype).view(*([1] * (o.dim() - 1)), -1)
+        return (self._inj().to(h.dtype) * o).to(h.dtype)
+
     def _content_branch(self, h: torch.Tensor) -> Optional[torch.Tensor]:
         if self.content_mode == "off":
             return None
         o, _ = self.phase.forward(h)
-        return (self._inj().to(h.dtype) * o).to(h.dtype)
+        return self._post_content(o, h)
 
     def _content_chunk(self, h: torch.Tensor,
                        state: Optional[LayerStreamState]
@@ -269,7 +294,7 @@ class PhaseBoundSGC(SpectralGlobalConv):
         if s is None:
             s = self.phase.init_state(h.shape[0], h.device, h.dtype)
         o, s_new = self.phase.chunk_forward(h, s)
-        return (self._inj().to(h.dtype) * o).to(h.dtype), s_new
+        return self._post_content(o, h), s_new
 
     def _content_step(self, h: torch.Tensor, state: LayerStreamState
                       ) -> Tuple[Optional[torch.Tensor], Optional[torch.Tensor]]:
@@ -279,7 +304,7 @@ class PhaseBoundSGC(SpectralGlobalConv):
         if s is None:
             s = self.phase.init_state(h.shape[0], h.device, h.dtype)
         o, s_new = self.phase.step(h, s)
-        return (self._inj().to(h.dtype) * o).to(h.dtype), s_new
+        return self._post_content(o, h), s_new
 
     # -- 状态 ----------------------------------------------------------------
     def init_state(self, batch: int, device, dtype) -> LayerStreamState:

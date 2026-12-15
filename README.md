@@ -8,7 +8,7 @@
 
 - **成本维度**：主干 `mixer="sgc-phase"` 常驻状态与 L 无关、每 token 耗时恒定；d=1024 / 24 层口径下 P≤1024 档每 token 读低 attention 10x 以上，训练 FLOPs 低 512~12483x。
 - **按内容取址维度**：近邻干扰协议上真实 torch 主干地址命中 **0.938**，dense softmax 取值 **0.000**。
-- **语言建模质量维度**：小语料上可关闭内容通路（`content_mode=off`），与纯 SGC 前向**逐位相等**、val_loss 差 +0.0022、耗时持平。**不宣称质量超过 attention**。
+- **语言建模质量维度**：小语料上可关闭内容通路（`content_mode=off`），与纯 SGC 前向**逐位相等**、val_loss 差 +0.0022、耗时持平。**更进一步的 LM 质量档**（`configs/ci/tiny_phase_lm.yaml`）：SGC 原生 `num_bases` 16→64 把 val_loss 从 2.6235 拉到 **2.5526（−0.0709 nats）**，靠零初始化可学通道门让相位谱挂载而不干扰起点，无需人工切档。见 `docs/LM_QUALITY_LEVER.md`。**不宣称质量超过 attention**。
 
 ## 「还便宜、还保留 SGC」的准确口径
 
@@ -25,6 +25,8 @@
 3. **两个招牌读数不在同一档位**。R7 的 0.938 vs dense 0.000 用 **P=2048**；而 P=2048 在 L=32k 的读优势只有 **7.8x**，P=4096 只有 3.9x。「按内容取址严格超越」与「读低 >10x 的便宜档」不完全重合，P 是容量旋钮，扩大它要付常数代价。
 
 所以准确说法是：**off 档无条件「便宜且逐位保留 SGC」；开启相位谱后，SGC 依然完整保留、渐近成本依然便宜，但 CPU 墙钟变贵且 LM 质量净负**。这不是「全超 attention」，是成本严格支配 + 按内容取址严格超越 + LM 不劣化（仅在 off 档）。
+
+**本轮的修法**：新增零初始化逐通道注入门 `sgc_phase_channel_gate`（每层 +D 参数）与 SGC 原生容量旋钮 `num_bases`。零门 + `base_scale_init=1.0` 时整层前向与纯 SGC **逐位相等**，但零点梯度非零、可被任务学开；M=64 带来 −0.0709 nats 的真实质量提升且 wall 不增。于是「LM 质量」与「相位谱能力」不再靠人工切 `off` 互斥，而是同一份主干上由任务决定门是否打开。仍需说清：相位谱本身在字符 LM 上**没有可学增益**，开启通路 CPU 墙钟仍约 3x（扫过 `phase_chunk` 16→128 未改善，开销来自算子本身 O(L·P·D)），「便宜」依旧是渐近/资源口径。
 
 ## 架构
 
@@ -127,6 +129,7 @@ git add .github/workflows/verify.yml && git commit -m "ci: enable verify workflo
 
 - `docs/PHASE_SPECTRUM.md` — 主干落地设计、四套验证、P 设计空间与便宜性区间
 - `docs/SMALL_CORPUS_TRAINING.md` — 小语料训练完整报告，**含负面结果与根因**
+- `docs/LM_QUALITY_LEVER.md` — LM 质量杠杆八轮扫描、误归因修正、推荐档读数与边界
 - `docs/SGC_CORE.md` — 原 SGC 公式与代码逐条对应
 - `docs/RETRIEVAL_BOUND.md` — 固定状态检索 SNR 界
 - `docs/MQAR_PROTOCOL.md` — 按内容取址协议与三条闸门

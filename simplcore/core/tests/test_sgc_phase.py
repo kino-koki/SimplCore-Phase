@@ -255,3 +255,70 @@ def test_uint32_corpus_compat():
     # 已支持的 dtype 逐位不变、不拷贝
     b = np.array([1, 2], dtype=np.int32)
     assert _torch_compatible_int(b) is b
+
+
+# -- LM 质量杠杆：零初始化通道门 / 幅度归一化 -------------------------------
+
+def test_channel_gate_zero_init_matches_pure_sgc():
+    """零门 + base_scale=1：初始前向逐位等于纯 SGC，但梯度可进内容通路。
+
+    标量 sigmoid 注入门在 -8 处梯度约 3e-4，200 步内学不动；线性零门在
+    零点梯度为 d(g·o)/dg = o ≠ 0，给相位谱一条真正可学、又不伤 LM 起点的路。
+    """
+    from simplcore.core.arch.sgc import SpectralGlobalConv
+    kw = dict(dim=32, num_bases=8, decay_max=64, local_kernel=4,
+              phase_bases=32, phase_chunk=8, phase_alpha=20.0)
+    torch.manual_seed(9)
+    pure = SpectralGlobalConv(dim=32, num_bases=8, decay_max=64, local_kernel=4).eval()
+    x = torch.randn(2, 24, 32)
+    for extra in (dict(base_scale_init=1.0, channel_gate=True),
+                  dict(base_scale_init=1.0, channel_gate=True, content_norm=True),
+                  dict(base_scale_init=1.0, channel_gate=True, gate_init=0.0)):
+        # 不能走 _mixer()：它内部 manual_seed(0) 会覆盖这里的 9
+        torch.manual_seed(9)
+        m = PhaseBoundSGC(**kw, **extra).eval()
+        with torch.no_grad():
+            assert torch.equal(m(x), pure(x))
+        assert m.channel_gate is not None
+        assert torch.count_nonzero(m.channel_gate) == 0
+        y = m(x)
+        y.pow(2).mean().backward()
+        assert m.channel_gate.grad is not None
+        assert float(m.channel_gate.grad.norm()) > 0
+        m.zero_grad()
+
+
+def test_content_norm_triple_form_duality():
+    """归一化是逐位置确定性函数，整段/分块/流式三形式仍逐位对齐。"""
+    m = _mixer(content_norm=True, channel_gate=True).eval()
+    x = torch.randn(2, 24, 32)
+    with torch.no_grad():
+        y = m(x)
+        st = m.init_state(2, x.device, torch.float32)
+        outs = []
+        for t in range(x.shape[1]):
+            o, st = m.step(x[:, t:t + 1, :], st)
+            outs.append(o)
+        ys = torch.cat(outs, dim=1)
+    assert float((y - ys).abs().max()) < 1e-4
+    # 归一化把读出 RMS 对齐到隐状态（通道门为零时主输出不受影响，仅检查函数本身）
+    h = m.norm(x)
+    raw = m.phase.forward(h)[0]
+    post = m._post_content(raw, h)
+    assert float(post.std()) < float(raw.std())
+
+
+def test_lm_lever_param_budget():
+    """两个新开关不破坏解析参数账；通道门每层恰增 D 个参数。"""
+    from simplcore.core.model.model import SimplCoreModel
+    base = _cfg().validate()
+    torch.manual_seed(0)
+    n0 = SimplCoreModel(base).num_params()
+    assert analytic_params(base) == n0
+    cfg = _cfg(sgc_phase_channel_gate=True).validate()
+    torch.manual_seed(0)
+    n1 = SimplCoreModel(cfg).num_params()
+    assert analytic_params(cfg) == n1
+    assert n1 - n0 == cfg.dim * cfg.num_layers
+    # content_norm 是无参数算子，不进参数账
+    assert analytic_params(_cfg(sgc_phase_content_norm=True)) == n0

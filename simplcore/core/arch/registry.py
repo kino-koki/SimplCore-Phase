@@ -223,6 +223,8 @@ def _build_sgc_phase(cfg):
         content_mode=str(getattr(cfg, "sgc_phase_content_mode", "out_proj")),
         gate_init=float(getattr(cfg, "sgc_phase_gate_init", -2.0)),
         phase_only=bool(getattr(cfg, "sgc_phase_only", False)),
+        content_norm=bool(getattr(cfg, "sgc_phase_content_norm", False)),
+        channel_gate=bool(getattr(cfg, "sgc_phase_channel_gate", False)),
     )
 
 

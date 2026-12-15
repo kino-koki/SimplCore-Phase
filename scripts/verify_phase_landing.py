@@ -137,12 +137,17 @@ check('V12 num_bytes/detach 补计 delta_state（内容通路常驻状态）',
       sgcs.count('st.delta_state is not None') >= 2 and '内容通路常驻状态' in sgcs,
       f'出现={sgcs.count("st.delta_state is not None")}')
 
-# 10) 夹具 YAML 走仓库自己的 load_config
+# 10) 夹具 YAML 走仓库自己的 load_config（含 LM 质量推荐档）
 try:
     c2 = cfm.load_config(str(ROOT/'configs/ci/tiny_phase.yaml'))
-    check('V13 configs/ci/tiny_phase.yaml 通过 load_config+validate',
-          c2.mixer == 'sgc-phase' and c2.sgc_phase_bases == 64,
-          f'dim={c2.dim}, P={c2.sgc_phase_bases}')
+    c3 = cfm.load_config(str(ROOT/'configs/ci/tiny_phase_lm.yaml'))
+    check('V13 两份相位谱夹具通过 load_config+validate',
+          c2.mixer == 'sgc-phase' and c2.sgc_phase_bases == 64
+          and c3.mixer == 'sgc-phase' and c3.num_bases == 64
+          and c3.sgc_phase_channel_gate is True
+          and c3.sgc_base_scale_init == 1.0,
+          f'tiny_phase: dim={c2.dim}, P={c2.sgc_phase_bases}; '
+          f'tiny_phase_lm: M={c3.num_bases}, channel_gate={c3.sgc_phase_channel_gate}')
 except Exception as e:
     check('V13 configs/ci/tiny_phase.yaml 通过 load_config+validate', False,
           f'{type(e).__name__}: {e}')
