@@ -1,0 +1,224 @@
+{
+  "protocol": {
+    "units": "utf-8 bytes, id=byte+1, vocab=256, no tokenizer / no BPE / no OOV",
+    "budget": "250 steps x 16 x 256 = 1024000 byte-tokens, seed=0, lr=3e-4, AdamW",
+    "model": "shared emb(D=128) + 2 blocks + shared LM head; only the mixer differs",
+    "metric": "test bits/byte (CE/ln2) on held-out windows; per-language on 6 UD treebanks",
+    "arms": {
+      "sgc": "product-tree SpectralGlobalConv (bases=16)",
+      "sgc_b64": "product-tree SpectralGlobalConv (bases=64, capacity lever)",
+      "attn": "external minimal causal 4-head attention (comparison only, NOT in product tree)",
+      "hier_r4": "byte patches r=4 -> patch-level SGC -> upsample + depthwise refine",
+      "hier_r2": "same with r=2"
+    },
+    "extra_arms": {
+      "sgc_lin": {
+        "bases": 64,
+        "init_mode": "linear",
+        "kernel_norm": "analytic_l2"
+      },
+      "sgc_lk16": {
+        "bases": 64,
+        "init_mode": "linear",
+        "kernel_norm": "analytic_l2",
+        "local_kernel": 16
+      },
+      "sgc_ms": {
+        "bases": 64,
+        "init_mode": "linear",
+        "kernel_norm": "analytic_l2",
+        "multi_scale": true,
+        "scale_groups": 2
+      }
+    }
+  },
+  "seed0": {
+    "sgc": {
+      "params": 171074,
+      "test_bits_per_byte": 3.2109,
+      "lang_std": 1.1688,
+      "lang_spread": 3.6098,
+      "causal_pass": true,
+      "wall_s": 40.3,
+      "per_lang_bits_per_byte": {
+        "en": 4.1168,
+        "fr": 3.8199,
+        "hi": 1.9034,
+        "zh": 5.5132,
+        "ar": 2.5435,
+        "ja": 4.1022
+      }
+    },
+    "sgc_b64": {
+      "params": 183554,
+      "test_bits_per_byte": 3.1574,
+      "lang_std": 1.1779,
+      "lang_spread": 3.6175,
+      "causal_pass": true,
+      "wall_s": 39.8,
+      "per_lang_bits_per_byte": {
+        "en": 4.0966,
+        "fr": 3.8292,
+        "hi": 1.8178,
+        "zh": 5.4353,
+        "ar": 2.4778,
+        "ja": 4.0734
+      }
+    },
+    "attn": {
+      "params": 199168,
+      "test_bits_per_byte": 3.382,
+      "lang_std": 1.2108,
+      "lang_spread": 3.7143,
+      "causal_pass": true,
+      "wall_s": 43.9,
+      "per_lang_bits_per_byte": {
+        "en": 4.2375,
+        "fr": 3.921,
+        "hi": 2.0319,
+        "zh": 5.7462,
+        "ar": 2.5827,
+        "ja": 4.2412
+      }
+    },
+    "hier_r4": {
+      "params": 172098,
+      "test_bits_per_byte": 3.6243,
+      "lang_std": 1.2428,
+      "lang_spread": 3.9229,
+      "causal_pass": true,
+      "wall_s": 22.6,
+      "per_lang_bits_per_byte": {
+        "en": 4.5598,
+        "fr": 4.3492,
+        "hi": 2.0396,
+        "zh": 5.9625,
+        "ar": 3.1229,
+        "ja": 4.6722
+      }
+    },
+    "hier_r2": {
+      "params": 172098,
+      "test_bits_per_byte": 3.5575,
+      "lang_std": 1.2583,
+      "lang_spread": 3.9889,
+      "causal_pass": true,
+      "wall_s": 31.4,
+      "per_lang_bits_per_byte": {
+        "en": 4.5494,
+        "fr": 4.3613,
+        "hi": 1.9332,
+        "zh": 5.9221,
+        "ar": 3.1217,
+        "ja": 4.609
+      }
+    },
+    "sgc_lin": {
+      "params": 183554,
+      "test_bits_per_byte": 3.0993,
+      "lang_std": 1.0475,
+      "lang_spread": 3.2328,
+      "causal_pass": true,
+      "wall_s": 41.4,
+      "per_lang_bits_per_byte": {
+        "en": 4.0453,
+        "fr": 3.7932,
+        "hi": 1.8667,
+        "zh": 5.0995,
+        "ar": 2.5533,
+        "ja": 3.7853
+      }
+    },
+    "sgc_lk16": {
+      "params": 186626,
+      "test_bits_per_byte": 3.0737,
+      "lang_std": 1.0345,
+      "lang_spread": 3.1752,
+      "causal_pass": true,
+      "wall_s": 45.2,
+      "per_lang_bits_per_byte": {
+        "en": 4.0347,
+        "fr": 3.7404,
+        "hi": 1.8344,
+        "zh": 5.0096,
+        "ar": 2.5199,
+        "ja": 3.7556
+      }
+    },
+    "sgc_ms": {
+      "params": 184070,
+      "test_bits_per_byte": 3.1755,
+      "lang_std": 1.1288,
+      "lang_spread": 3.6207,
+      "causal_pass": true,
+      "wall_s": 59.8,
+      "per_lang_bits_per_byte": {
+        "en": 4.0675,
+        "fr": 3.7758,
+        "hi": 1.8737,
+        "zh": 5.4944,
+        "ar": 2.7685,
+        "ja": 3.9996
+      }
+    }
+  },
+  "seed1": {
+    "sgc": {
+      "params": 171074,
+      "test_bits_per_byte": 3.2389,
+      "lang_std": 1.1685,
+      "lang_spread": 3.5977,
+      "causal_pass": true,
+      "wall_s": 41.2,
+      "per_lang_bits_per_byte": {
+        "en": 4.1207,
+        "fr": 3.8441,
+        "hi": 1.9388,
+        "zh": 5.5365,
+        "ar": 2.5522,
+        "ja": 4.1501
+      }
+    },
+    "attn": {
+      "params": 199168,
+      "test_bits_per_byte": 3.3912,
+      "lang_std": 1.2145,
+      "lang_spread": 3.6993,
+      "causal_pass": true,
+      "wall_s": 44.9,
+      "per_lang_bits_per_byte": {
+        "en": 4.2825,
+        "fr": 3.9545,
+        "hi": 2.0208,
+        "zh": 5.7201,
+        "ar": 2.5531,
+        "ja": 4.2317
+      }
+    },
+    "sgc_lk16": {
+      "params": 186626,
+      "test_bits_per_byte": 3.0915,
+      "lang_std": 1.0554,
+      "lang_spread": 3.2633,
+      "causal_pass": true,
+      "wall_s": 43.9,
+      "per_lang_bits_per_byte": {
+        "en": 4.0562,
+        "fr": 3.7529,
+        "hi": 1.8305,
+        "zh": 5.0938,
+        "ar": 2.5515,
+        "ja": 3.7895
+      }
+    }
+  },
+  "verdict": {
+    "sgc_beats_attention_same_budget": true,
+    "attention_has_more_params": true,
+    "complement_lever_beats_attention": true,
+    "complement_lever_best_fairness": true,
+    "hierarchical_patch_fails_under_strict_causality": true,
+    "multiscale_no_gain": true,
+    "all_arms_causal": true
+  }
+}

@@ -1,0 +1,229 @@
+{
+  "protocol": "6 UD treebanks, 1200 sentences/lang, pooled train 800 sent/lang, 400 sent/lang held out",
+  "arms": {
+    "byte256_no_tokenize": {
+      "en": {
+        "oov_pct": 0.0,
+        "tokens_per_char": 1.0
+      },
+      "fr": {
+        "oov_pct": 0.0,
+        "tokens_per_char": 1.03
+      },
+      "hi": {
+        "oov_pct": 0.0,
+        "tokens_per_char": 2.591
+      },
+      "zh": {
+        "oov_pct": 0.0,
+        "tokens_per_char": 2.84
+      },
+      "ar": {
+        "oov_pct": 0.0,
+        "tokens_per_char": 1.804
+      },
+      "ja": {
+        "oov_pct": 0.0,
+        "tokens_per_char": 2.885
+      },
+      "_summary": {
+        "oov_max": 0.0,
+        "oov_spread": 0.0,
+        "tax_mean": 2.025,
+        "tax_cv": 0.394
+      }
+    },
+    "learned_char_v256": {
+      "en": {
+        "oov_pct": 0.294,
+        "tokens_per_char": 1.0
+      },
+      "fr": {
+        "oov_pct": 0.57,
+        "tokens_per_char": 1.0
+      },
+      "hi": {
+        "oov_pct": 1.516,
+        "tokens_per_char": 1.0
+      },
+      "zh": {
+        "oov_pct": 62.301,
+        "tokens_per_char": 1.0
+      },
+      "ar": {
+        "oov_pct": 0.126,
+        "tokens_per_char": 1.0
+      },
+      "ja": {
+        "oov_pct": 39.261,
+        "tokens_per_char": 1.0
+      },
+      "_summary": {
+        "oov_max": 62.301,
+        "oov_spread": 62.175,
+        "tax_mean": 1.0,
+        "tax_cv": 0.0
+      }
+    },
+    "learned_word_v256": {
+      "en": {
+        "oov_pct": 51.439,
+        "tokens_per_char": 0.211
+      },
+      "fr": {
+        "oov_pct": 48.605,
+        "tokens_per_char": 0.206
+      },
+      "hi": {
+        "oov_pct": 61.608,
+        "tokens_per_char": 0.213
+      },
+      "zh": {
+        "oov_pct": 50.456,
+        "tokens_per_char": 0.214
+      },
+      "ar": {
+        "oov_pct": 68.315,
+        "tokens_per_char": 0.193
+      },
+      "ja": {
+        "oov_pct": 50.779,
+        "tokens_per_char": 0.154
+      },
+      "_summary": {
+        "oov_max": 68.315,
+        "oov_spread": 19.71,
+        "tax_mean": 0.198,
+        "tax_cv": 0.106
+      }
+    },
+    "learned_char_v1024": {
+      "en": {
+        "oov_pct": 0.089,
+        "tokens_per_char": 1.0
+      },
+      "fr": {
+        "oov_pct": 0.076,
+        "tokens_per_char": 1.0
+      },
+      "hi": {
+        "oov_pct": 0.338,
+        "tokens_per_char": 1.0
+      },
+      "zh": {
+        "oov_pct": 16.261,
+        "tokens_per_char": 1.0
+      },
+      "ar": {
+        "oov_pct": 0.052,
+        "tokens_per_char": 1.0
+      },
+      "ja": {
+        "oov_pct": 8.706,
+        "tokens_per_char": 1.0
+      },
+      "_summary": {
+        "oov_max": 16.261,
+        "oov_spread": 16.209,
+        "tax_mean": 1.0,
+        "tax_cv": 0.0
+      }
+    },
+    "learned_word_v1024": {
+      "en": {
+        "oov_pct": 39.803,
+        "tokens_per_char": 0.211
+      },
+      "fr": {
+        "oov_pct": 41.091,
+        "tokens_per_char": 0.206
+      },
+      "hi": {
+        "oov_pct": 48.874,
+        "tokens_per_char": 0.213
+      },
+      "zh": {
+        "oov_pct": 46.355,
+        "tokens_per_char": 0.214
+      },
+      "ar": {
+        "oov_pct": 53.48,
+        "tokens_per_char": 0.193
+      },
+      "ja": {
+        "oov_pct": 47.446,
+        "tokens_per_char": 0.154
+      },
+      "_summary": {
+        "oov_max": 53.48,
+        "oov_spread": 13.677,
+        "tax_mean": 0.198,
+        "tax_cv": 0.106
+      }
+    },
+    "learned_char_v4096": {
+      "en": {
+        "oov_pct": 0.003,
+        "tokens_per_char": 1.0
+      },
+      "fr": {
+        "oov_pct": 0.026,
+        "tokens_per_char": 1.0
+      },
+      "hi": {
+        "oov_pct": 0.0,
+        "tokens_per_char": 1.0
+      },
+      "zh": {
+        "oov_pct": 2.209,
+        "tokens_per_char": 1.0
+      },
+      "ar": {
+        "oov_pct": 0.026,
+        "tokens_per_char": 1.0
+      },
+      "ja": {
+        "oov_pct": 0.647,
+        "tokens_per_char": 1.0
+      },
+      "_summary": {
+        "oov_max": 2.209,
+        "oov_spread": 2.209,
+        "tax_mean": 1.0,
+        "tax_cv": 0.0
+      }
+    },
+    "learned_word_v4096": {
+      "en": {
+        "oov_pct": 29.5,
+        "tokens_per_char": 0.211
+      },
+      "fr": {
+        "oov_pct": 31.37,
+        "tokens_per_char": 0.206
+      },
+      "hi": {
+        "oov_pct": 37.726,
+        "tokens_per_char": 0.213
+      },
+      "zh": {
+        "oov_pct": 44.137,
+        "tokens_per_char": 0.214
+      },
+      "ar": {
+        "oov_pct": 38.721,
+        "tokens_per_char": 0.193
+      },
+      "ja": {
+        "oov_pct": 45.671,
+        "tokens_per_char": 0.154
+      },
+      "_summary": {
+        "oov_max": 45.671,
+        "oov_spread": 16.171,
+        "tax_mean": 0.198,
+        "tax_cv": 0.106
+      }
+    }
+  }
+}
