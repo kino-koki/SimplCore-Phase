@@ -76,9 +76,9 @@ all = [
 [project.scripts]
 simplcore-train = "simplcore.core.training.train:main"
 simplcore-eval = "simplcore.core.eval.eval:main"
-simplcore-corpus = "simplcore.core.training.data:main"
+simplcore-corpus = "simplcore.core.training.data.cli:main"
 simplcore-tokenizer = "simplcore.core.model.tokenizer:main"
-simplcore-presets = "simplcore.core.model.config:report_presets"
+simplcore-presets = "simplcore.core.model.config:config_main"
 simplcore-export = "simplcore.core.model.export:main"
 # 曾名 simplcore-theory，0.1-α 命名降调后更名
 simplcore-claims-audit = "simplcore.core.eval.claims_audit:main"

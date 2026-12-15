@@ -71,7 +71,9 @@ python -m simplcore.core.train --config configs/ci/tiny_phase.yaml \
 
 ## CI 配置（待启用）
 
-`ci/verify.yml` 是写好的完整 workflow：push / PR / 手动触发时跑完整个验证链——CPU-only torch → 静态守卫 13/13 → 架构自检 8/8 → 守护测试 19 passed → 真实主干运行时 10/10 → 小语料配对训练（60 步三臂）。不需要 GPU、外部权重或数据集。
+`ci/verify.yml` 是写好的完整 workflow：push / PR / 手动触发时跑完整个验证链——CPU-only torch → 静态守卫 13/13 → 架构自检 8/8 → **console script 入口 20/20** → 守护测试 19 passed → 真实主干运行时 10/10 → 小语料配对训练（60 步三臂）。不需要 GPU、外部权重或数据集。
+
+入口检查是本轮补的：`pyproject.toml` 里 `simplcore-corpus` 与 `simplcore-presets` 原先分别指向不存在的 `data:main` 与 `config:report_presets`，`pip install -e .` 能成功但一调用就崩。已改为 `data.cli:main` 与 `config:config_main`，20 个入口现全部可导入；同一修复已同步到上游 main（`d3886ea`，只改这 2 行）。
 
 当前凭据没有 `workflow` scope，GitHub 拒绝以 token 创建 `.github/workflows/*.yml`，所以文件放在 `ci/` 下、**尚未自动运行**。用带该 scope 的账号执行一次即可启用：
 

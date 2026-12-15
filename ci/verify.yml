@@ -41,6 +41,26 @@ jobs:
       - name: Architecture self-check (8/8)
         run: python scripts/validate_imports.py
 
+      - name: Console-script entry points (20/20)
+        # 曾经有两处声明指向不存在的符号（data:main / config:report_presets），
+        # 装得上但一调用就崩；这一步把打包声明纳入回归检查。
+        run: |
+          python - <<'PY'
+          import importlib, re, sys
+          s = open('pyproject.toml').read()
+          block = s.split('[project.scripts]', 1)[1].split('[', 1)[0]
+          ent = re.findall(r'^[\w\-]+\s*=\s*"([\w\.]+):([\w]+)"', block, re.M)
+          bad = []
+          for mod, fn in ent:
+              try:
+                  m = importlib.import_module(mod)
+                  if not hasattr(m, fn): bad.append((mod, fn, 'missing attr'))
+              except Exception as e: bad.append((mod, fn, repr(e)))
+          print(f'entry points {len(ent)}, broken {len(bad)}')
+          for b in bad: print(' ', b)
+          sys.exit(1 if bad else 0)
+          PY
+
       - name: Phase-trunk guard tests (19 passed)
         run: python -m pytest simplcore/core/tests/test_sgc_phase.py -q
 
