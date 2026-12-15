@@ -95,6 +95,8 @@ git add .github/workflows/verify.yml && git commit -m "ci: enable verify workflo
 
 上游清理后为 **1 分支 + 4 tag**，0 PR / 0 issue / 0 release。旧分支内容零丢失，需要恢复分支时：`git push origin refs/tags/archive-20261215-<name>:refs/heads/<name>`。
 
+上游 [`docs/REPO_STATUS_2026-12-15.md`](https://github.com/kino-koki/SimplCore/blob/main/docs/REPO_STATUS_2026-12-15.md) 记录了清理后的完整状态：`MANIFEST.json` 34 条清单的逐条 sha256 核验结果（17 一致 / 1 README 过期 / 3 条按 `Simpl-Cloud/` 归位 / 13 条已移出）、4 个 tag 的树规模、两处 console script 修复，以及本轮验证读数。该文档只新增、不改任何历史证据文件。
+
 ## 文档
 
 - `docs/PHASE_SPECTRUM.md` — 主干落地设计、四套验证、P 设计空间与便宜性区间
