@@ -10,6 +10,23 @@
 - **按内容取址维度**：近邻干扰协议上真实 torch 主干地址命中 **0.938**，dense softmax 取值 **0.000**。
 - **语言建模质量维度**：小语料上可关闭内容通路（`content_mode=off`），与纯 SGC 前向**逐位相等**、val_loss 差 +0.0022、耗时持平。**更进一步的 LM 质量档**（`configs/ci/tiny_phase_lm.yaml`）：SGC 原生 `num_bases` 16→64 把 val_loss 从 2.6235 拉到 **2.5526（−0.0709 nats）**，靠零初始化可学通道门让相位谱挂载而不干扰起点，无需人工切档。见 `docs/LM_QUALITY_LEVER.md`。**不宣称质量超过 attention**。
 
+## 恒定预算内容寻址（CBCA）
+
+新增 `simplcore/core/arch/phase_const.py`：**把容量与每 token 预算拆开**——K 个槽轮转
+写入（状态 `K·P·D`，与 L 无关），每 token 只对 top-S 槽（S=2）做完整 P 维相位相关
+打分与共轭相长组合，工作量 `K·P + S·P·D + …` 与 L 无关。找到的杠杆是**槽地址改为
+槽内所有项相位的累加摘要**（不是最后一项相位），同协议召回 0.188 → 0.875。
+
+`python scripts/prove_const_budget.py` **13/13 PASS**：
+- 状态 2129956 B、每 token 200964 MAC，跨 L=512..4096 完全相同；K=4→32 容量涨 8 倍
+  而每 token MAC 只涨 7.2%
+- 三形式逐位等价（0.0）、严格因果（0.0）、纯度守卫通过
+- 同预算下召回 **0.438**（17026 MAC/token，比对比架构的 24576 更便宜 31%）vs
+  线性注意力 **0.000**、SWA 窗口外结构上限 0.062、随机 0.125
+
+见 `docs/CONSTANT_BUDGET.md`。**边界**：CBCA 尚未接入主干，合成协议，S 是结构性
+寻址带宽上限，对照是结构同型简化实现而非官方模型。
+
 ## 「还便宜、还保留 SGC」的准确口径
 
 这两件事**只在 `content_mode=off` 档无条件同时成立**，其余档位要分开讲。
@@ -130,6 +147,7 @@ git add .github/workflows/verify.yml && git commit -m "ci: enable verify workflo
 - `docs/PHASE_SPECTRUM.md` — 主干落地设计、四套验证、P 设计空间与便宜性区间
 - `docs/SMALL_CORPUS_TRAINING.md` — 小语料训练完整报告，**含负面结果与根因**
 - `docs/LM_QUALITY_LEVER.md` — LM 质量杠杆八轮扫描、误归因修正、推荐档读数与边界
+- `docs/CONSTANT_BUDGET.md` — 恒定预算内容寻址（CBCA）结构、13/13 严格证明与边界
 - `docs/SGC_CORE.md` — 原 SGC 公式与代码逐条对应
 - `docs/RETRIEVAL_BOUND.md` — 固定状态检索 SNR 界
 - `docs/MQAR_PROTOCOL.md` — 按内容取址协议与三条闸门
